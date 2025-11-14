@@ -1,0 +1,628 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>Digital Signature Flow — Visual Demo</title>
+<style>
+  @keyframes float { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-10px); } }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+  @keyframes glow { 
+    0%, 100% { 
+      box-shadow: 0 8px 24px rgba(255,150,100,0.2);
+      border-color: #ffd4b8;
+    } 
+    50% { 
+      box-shadow: 0 8px 32px rgba(255,107,157,0.5), 0 0 40px rgba(255,154,118,0.3);
+      border-color: #ff9a76;
+    } 
+  }
+  
+  body { 
+    font-family: 'Segoe UI', Inter, system-ui, Arial; 
+    background: linear-gradient(135deg, #fff5f0 0%, #ffe8f0 50%, #fff8e8 100%); 
+    color:#2d1810; 
+    padding:24px;
+    min-height:100vh;
+  }
+  h1 { margin-bottom:6px; color:#d84a4a; text-shadow: 2px 2px 4px rgba(255,200,150,0.3); }
+  p.lead { margin-top:0; color:#8b5a3c; font-size:15px; }
+  .container { display:flex; gap:24px; flex-wrap:wrap; max-width:1600px; margin:0 auto; }
+  .col { flex:1 1 420px; min-width:360px; }
+  .card { 
+    background:linear-gradient(135deg, #fff9f5 0%, #fffaf8 100%); 
+    border-radius:20px; 
+    box-shadow:0 8px 32px rgba(255,150,100,0.15); 
+    padding:20px; 
+    margin-bottom:20px;
+    border:2px solid rgba(255,200,150,0.3);
+    transition: all 0.3s ease;
+  }
+  .card:hover { transform: translateY(-4px); box-shadow:0 12px 40px rgba(255,150,100,0.25); }
+  label { font-weight:700; display:block; margin-bottom:8px; color:#d84a4a; font-size:14px; text-transform:uppercase; letter-spacing:0.5px; }
+  textarea { 
+    width:100%; 
+    min-height:100px; 
+    padding:12px; 
+    border-radius:12px; 
+    border:2px solid #ffd4b8; 
+    font-family:monospace; 
+    background:#fffbf7;
+    transition: all 0.3s ease;
+  }
+  textarea:focus { border-color:#ffb088; outline:none; box-shadow: 0 0 0 3px rgba(255,176,136,0.2); }
+  button { 
+    padding:12px 18px; 
+    border-radius:12px; 
+    border:0; 
+    cursor:pointer; 
+    background:linear-gradient(135deg, #ff9a76 0%, #ff6b9d 100%); 
+    color:white; 
+    font-weight:700;
+    box-shadow:0 4px 15px rgba(255,107,157,0.3);
+    transition: all 0.3s ease;
+    font-size:13px;
+  }
+  button:hover { transform: translateY(-2px); box-shadow:0 6px 20px rgba(255,107,157,0.4); }
+  button:active { transform: translateY(0px); }
+  button.secondary { background:linear-gradient(135deg, #ffd93d 0%, #ffb347 100%); box-shadow:0 4px 15px rgba(255,179,71,0.3); }
+  button.secondary:hover { box-shadow:0 6px 20px rgba(255,179,71,0.4); }
+  
+  .flow { 
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  
+  .step { 
+    border-radius:20px; 
+    padding:20px; 
+    background:linear-gradient(135deg, #fff5eb 0%, #ffe8f5 100%); 
+    border:3px solid #ffd4b8; 
+    display:flex; 
+    gap:16px; 
+    align-items:center;
+    box-shadow:0 8px 24px rgba(255,150,100,0.2);
+    transition: all 0.4s ease;
+  }
+  .step:hover { 
+    transform: translateX(8px); 
+    box-shadow:0 12px 32px rgba(255,150,100,0.35);
+  }
+  
+  .step.active { 
+    animation: glow 2s infinite;
+  }
+  
+  .step .badge { 
+    width:70px; 
+    height:70px; 
+    border-radius:50%; 
+    background:linear-gradient(135deg, #ffb347 0%, #ff9a76 100%); 
+    display:flex; 
+    align-items:center; 
+    justify-content:center; 
+    font-weight:900; 
+    font-size:32px;
+    color:white;
+    box-shadow:0 4px 15px rgba(255,154,118,0.4);
+    flex-shrink: 0;
+  }
+  
+  .step-content {
+    flex: 1;
+  }
+  
+  .step-content strong {
+    display: block;
+    font-size: 16px;
+    margin-bottom: 8px;
+    color: #d84a4a;
+  }
+  
+  .step-content small {
+    display: block;
+    color: #8b5a3c;
+    margin-bottom: 10px;
+    font-size: 12px;
+  }
+  
+  .step button {
+    font-size: 13px;
+    padding: 10px 16px;
+    margin-right: 8px;
+    margin-top: 4px;
+  }
+  
+  .outputs { 
+    font-family:monospace; 
+    background:linear-gradient(135deg, #2d1810 0%, #4a2c1f 100%); 
+    color:#ffd4b8; 
+    padding:12px; 
+    border-radius:12px; 
+    overflow:auto; 
+    max-height:180px;
+    border:2px solid #6b4423;
+    font-size:11px;
+  }
+  .row { display:flex; gap:10px; align-items:center; margin-top:10px; flex-wrap:wrap;}
+  small.hint { color:#8b5a3c; display:block; margin-top:8px; font-size:12px; line-height:1.5; }
+  .actions { display:flex; gap:10px; margin-top:12px; flex-wrap:wrap; }
+  footer { margin-top:24px; color:#8b5a3c; font-size:13px; text-align:center; }
+</style>
+</head>
+<body>
+  <h1>Digital Signature Flow — Interactive Visual Demo</h1>
+  <p class="lead">Type a message, generate keys, sign it, bundle & encrypt, then decrypt and verify. See bytes, hex and Base64 at each step.</p>
+
+  <div class="container">
+    <div class="col">
+      <div class="card">
+        <label for="message">Message</label>
+        <textarea id="message">Hello from Bavanaa — demo message!</textarea>
+        <div class="row">
+          <button id="gen-keys">Generate Keys (RSA-PSS & RSA-OAEP)</button>
+          <button id="clear-log" class="secondary">Clear Log</button>
+        </div>
+        <small class="hint">This demo creates two keypairs in the browser:
+          <strong>RSASSA-PSS</strong> for signing and <strong>RSA-OAEP</strong> for wrapping the AES key.</small>
+      </div>
+
+      <div class="card">
+        <label>Flow Steps</label>
+        <div class="flow">
+          <div class="step" id="step-sign">
+            <div class="badge">1</div>
+            <div style="flex:1">
+              <div><strong>Sign message</strong></div>
+              <div class="row">
+                <button id="btn-sign">Sign ➜</button>
+                <button id="btn-show-pub" class="secondary">Show Public Keys</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="step" id="step-bundle">
+            <div class="badge">2</div>
+            <div style="flex:1">
+              <div><strong>Bundle (message + signature) and AES-GCM encrypt</strong></div>
+              <div class="row">
+                <button id="btn-bundle">Bundle & AES-GCM Encrypt ➜</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="step" id="step-wrap">
+            <div class="badge">3</div>
+            <div style="flex:1">
+              <div><strong>Encrypt (wrap) AES key with RSA-OAEP (receiver public key)</strong></div>
+              <div class="row">
+                <button id="btn-wrap">RSA-OAEP Wrap AES Key ➜</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="step" id="step-decrypt">
+            <div class="badge">4</div>
+            <div style="flex:1">
+              <div><strong>Receiver: Unwrap AES key, decrypt bundle, verify signature</strong></div>
+              <div class="row">
+                <button id="btn-decrypt" class="secondary">Unwrap & Verify</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <label>Actions / Artifacts</label>
+        <div class="row">
+          <button id="download-package">Download Encrypted Bundle</button>
+          <button id="download-wrapped" class="secondary">Download Wrapped AES Key</button>
+        </div>
+        <small class="hint">You can download the encrypted bundle and the wrapped AES key created in-step for inspection.</small>
+      </div>
+    </div>
+
+    <div class="col">
+      <div class="card">
+        <label>Log & Outputs</label>
+        <div id="log" class="outputs">Ready. Generate keys and start the flow.</div>
+      </div>
+
+      <div class="card">
+        <label>Live-View: Byte / Hex / Base64</label>
+        <div style="display:grid;grid-template-columns:1fr 1fr; gap:10px;">
+          <div>
+            <strong>Message (UTF-8 / bytes)</strong>
+            <pre id="msg-bytes" class="outputs"></pre>
+          </div>
+          <div>
+            <strong>Signature</strong>
+            <pre id="sig-view" class="outputs"></pre>
+          </div>
+
+          <div>
+            <strong>AES Encrypted Bundle (Base64)</strong>
+            <pre id="bundle-view" class="outputs"></pre>
+          </div>
+          <div>
+            <strong>Wrapped AES Key (Base64)</strong>
+            <pre id="wrapped-view" class="outputs"></pre>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <label>Keys (public previews)</label>
+        <div class="row">
+          <div style="flex:1">
+            <strong>Signing Public Key (SPKI, Base64)</strong>
+            <pre id="sign-pub" class="outputs"></pre>
+          </div>
+          <div style="flex:1">
+            <strong>Encryption Public Key (SPKI, Base64)</strong>
+            <pre id="enc-pub" class="outputs"></pre>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <footer>Client-side demo using Web Crypto API — this is for learning. In real systems export/import keys carefully and protect private keys.</footer>
+
+<script>
+/* --- utility converters --- */
+const logEl = document.getElementById('log')
+function log(...args){ logEl.textContent = args.join(' ') + '\\n' + logEl.textContent; }
+
+function str2ab(str){ return new TextEncoder().encode(str); }
+function ab2str(ab){ return new TextDecoder().decode(ab); }
+function ab2hex(buf){
+  const a = new Uint8Array(buf);
+  return Array.from(a).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+function ab2b64(buf){
+  const bytes = new Uint8Array(buf);
+  let binary = '';
+  for (let i=0;i<bytes.byteLength;i++) binary += String.fromCharCode(bytes[i]);
+  return btoa(binary);
+}
+async function b64ToArrayBuffer(b64){ const s = atob(b64); const a = new Uint8Array(s.length); for(let i=0;i<s.length;i++) a[i]=s.charCodeAt(i); return a.buffer; }
+
+/* --- state --- */
+let signingKeyPair = null;   // RSASSA-PSS (sign/verify)
+let encKeyPair = null;       // RSA-OAEP (wrap/unwrap)
+let aesKey = null;           // AES-GCM symmetric
+let signatureBytes = null;
+let encryptedBundle = null;  // ArrayBuffer: nonce + ciphertext
+let wrappedAesKey = null;    // ArrayBuffer (RSA-OAEP ciphertext)
+let exportedEncBundleB64 = '';
+let exportedWrappedB64 = '';
+
+/* --- UI elements --- */
+const btnGen = document.getElementById('gen-keys');
+const btnSign = document.getElementById('btn-sign');
+const btnBundle = document.getElementById('btn-bundle');
+const btnWrap = document.getElementById('btn-wrap');
+const btnDecrypt = document.getElementById('btn-decrypt');
+const txtMsg = document.getElementById('message');
+const msgBytesEl = document.getElementById('msg-bytes');
+const sigViewEl = document.getElementById('sig-view');
+const bundleViewEl = document.getElementById('bundle-view');
+const wrappedViewEl = document.getElementById('wrapped-view');
+const signPubEl = document.getElementById('sign-pub');
+const encPubEl = document.getElementById('enc-pub');
+const downloadPackageBtn = document.getElementById('download-package');
+const downloadWrappedBtn = document.getElementById('download-wrapped');
+const btnShowPub = document.getElementById('btn-show-pub');
+const clearLog = document.getElementById('clear-log');
+
+clearLog.addEventListener('click', ()=>{ logEl.textContent=''; });
+
+btnGen.addEventListener('click', async () => {
+    btnGen.disabled = false;
+    btnGen.style.opacity = 1;
+    btnGen.style.cursor = "pointer";
+    btnGen.textContent = "Generate Keys (RSA-PSS & RSA-OAEP)";
+
+  log('Generating key pairs (RSA-PSS 2048 for signing, RSA-OAEP 2048 for key wrap)...');
+
+  // helper to try generateKey with two possible name variants (some browsers are picky)
+  async function tryGenerateKey(algPrimary, algFallback, usages) {
+    try {
+      return await crypto.subtle.generateKey(algPrimary, true, usages);
+    } catch (errPrimary) {
+      console.warn('Primary alg failed:', errPrimary);
+      if (!algFallback) throw errPrimary;
+      try {
+        return await crypto.subtle.generateKey(algFallback, true, usages);
+      } catch (errFallback) {
+        console.error('Fallback alg failed:', errFallback);
+        throw errFallback;
+      }
+    }
+  }
+
+  // canonical algorithm objects with hash as object
+  const rsapssAlg = {
+    name: "RSASSA-PSS",
+    modulusLength: 2048,
+    publicExponent: new Uint8Array([0x01, 0x00, 0x01]),
+    hash: { name: "SHA-256" }
+  };
+  const rsapssAlt = {
+    name: "RSA-PSS", // fallback name (some implementations)
+    modulusLength: 2048,
+    publicExponent: new Uint8Array([0x01, 0x00, 0x01]),
+    hash: { name: "SHA-256" }
+  };
+
+  const rsaOaepAlg = {
+    name: "RSA-OAEP",
+    modulusLength: 2048,
+    publicExponent: new Uint8Array([0x01, 0x00, 0x01]),
+    hash: { name: "SHA-256" }
+  };
+  const rsaOaepAlt = {
+    name: "RSAES-OAEP", // unlikely, but included as defensive fallback
+    modulusLength: 2048,
+    publicExponent: new Uint8Array([0x01, 0x00, 0x01]),
+    hash: { name: "SHA-256" }
+  };
+
+  try {
+    signingKeyPair = await tryGenerateKey(rsapssAlg, rsapssAlt, ["sign", "verify"]);
+    encKeyPair = await tryGenerateKey(rsaOaepAlg, rsaOaepAlt, ["encrypt", "decrypt"]);
+  } catch (err) {
+    log('Key generation FAILED. See console for details.');
+    console.error('Key generation error:', err);
+    alert('Key generation failed. Open DevTools Console for details and try a different browser (Chrome/Edge/Firefox latest).');
+    return;
+  }
+
+  log('Key pairs generated.');
+
+  // export public keys (spki) to Base64 for display
+  const spkiSign = await crypto.subtle.exportKey("spki", signingKeyPair.publicKey);
+  const spkiEnc = await crypto.subtle.exportKey("spki", encKeyPair.publicKey);
+  signPubEl.textContent = ab2b64(spkiSign);
+  encPubEl.textContent = ab2b64(spkiEnc);
+});
+
+
+btnShowPub.addEventListener('click', async ()=>{
+  if (!signingKeyPair || !encKeyPair) { alert('Generate keys first'); return; }
+  alert('Signing public and encryption public keys shown in the right column (SPKI, Base64).');
+});
+
+btnSign.addEventListener('click', async () => {
+  try {
+    if (!signingKeyPair) { alert('Generate keys first'); return; }
+
+    const message = txtMsg.value;
+    const msgBytes = str2ab(message);
+    msgBytesEl.textContent = 'UTF-8 bytes (hex):\n' + ab2hex(msgBytes) + '\n\nBase64:\n' + ab2b64(msgBytes);
+
+    // Try multiple plausible algorithm objects for signing (different browsers are picky)
+    const signAlgCandidates = [
+      { name: "RSASSA-PSS", saltLength: 32 },  // common
+      { name: "RSA-PSS",   saltLength: 32 }   // fallback name in some engines
+    ];
+
+    let sig = null;
+    for (const alg of signAlgCandidates) {
+      try {
+        sig = await crypto.subtle.sign(alg, signingKeyPair.privateKey, msgBytes);
+        console.log('Signing succeeded using algorithm:', alg);
+        break;
+      } catch (err) {
+        console.warn('Signing failed for', alg, err);
+      }
+    }
+
+    if (!sig) {
+      // final attempt: use the key's algorithm name if available
+      try {
+        const algName = signingKeyPair.privateKey && signingKeyPair.privateKey.algorithm && signingKeyPair.privateKey.algorithm.name;
+        if (algName) {
+          sig = await crypto.subtle.sign({ name: algName, saltLength: 32 }, signingKeyPair.privateKey, msgBytes);
+          console.log('Signing succeeded using privateKey.algorithm.name:', algName);
+        }
+      } catch (err) {
+        console.error('Final signing attempt failed:', err);
+      }
+    }
+
+    if (!sig) {
+      alert('Signing failed — see DevTools Console for details. Try a different browser (latest Chrome/Edge/Firefox).');
+      log('Signing FAILED. Check console for details.');
+      return;
+    }
+
+    signatureBytes = sig;
+    sigViewEl.textContent = 'RAW bytes (length: ' + signatureBytes.byteLength + ')\n' + String(signatureBytes) +
+      '\n\nHEX:\n' + ab2hex(signatureBytes) + '\n\nBase64:\n' + ab2b64(signatureBytes);
+    open("message.sig") // note: remove this if you don't want accidental file open (browser may block)
+    log('Message signed. Signature displayed (raw/hex/base64).');
+    btnGen.disabled = true;
+    btnGen.style.opacity = 0.5;
+    btnGen.style.cursor = "not-allowed";
+    btnGen.textContent = "Keys Locked";
+
+  } catch (e) {
+    console.error('Unexpected error in sign handler:', e);
+    alert('Unexpected error during signing — open DevTools Console for details.');
+    log('Unexpected signing error. See console.');
+  }
+});
+
+
+btnBundle.addEventListener('click', async () => {
+  try {
+    if (!signatureBytes) { alert('Sign the message first'); return; }
+
+    log('Bundling message + signature into JSON package...');
+
+    // create package JSON with base64 fields
+    const packageJson = JSON.stringify({
+      message_b64: ab2b64(str2ab(txtMsg.value)),
+      signature_b64: ab2b64(signatureBytes)
+    });
+
+    const packageBytes = str2ab(packageJson);
+    log('Package JSON length (bytes):', packageBytes.byteLength);
+
+    // generate AES-GCM key (256)
+    try {
+      aesKey = await crypto.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt", "decrypt"]);
+    } catch (e) {
+      console.error('AES key generate error', e);
+      log('AES key generation FAILED. See console.');
+      alert('AES key generation failed — open DevTools console for details.');
+      return;
+    }
+
+    // export raw AES key for potential wrapping later (not strictly required here but used by wrap step)
+    const rawAes = await crypto.subtle.exportKey("raw", aesKey);
+    log('AES key exported (raw length):', new Uint8Array(rawAes).byteLength);
+
+    // encrypt the package with AES-GCM (nonce = 12 bytes)
+    const nonce = crypto.getRandomValues(new Uint8Array(12));
+    let ctBuffer;
+    try {
+      ctBuffer = await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, aesKey, packageBytes);
+    } catch (e) {
+      console.error('AES-GCM encrypt error', e);
+      log('AES-GCM encryption FAILED. See console.');
+      alert('AES encryption failed — open DevTools console for details.');
+      return;
+    }
+
+    // concatenate nonce + ciphertext
+    const nonceArr = new Uint8Array(nonce);
+    const ctArr = new Uint8Array(ctBuffer);
+    encryptedBundle = new Uint8Array(nonceArr.length + ctArr.length);
+    encryptedBundle.set(nonceArr, 0);
+    encryptedBundle.set(ctArr, nonceArr.length);
+
+    // produce Base64 for display (and for possible download)
+    exportedEncBundleB64 = ab2b64(encryptedBundle.buffer);
+    bundleViewEl.textContent = 'nonce + ciphertext (Base64):\n' + exportedEncBundleB64;
+
+    log('Bundle encrypted with AES-GCM. Encrypted bundle displayed (Base64).');
+    console.log('encryptedBundle bytes:', encryptedBundle);
+  } catch (err) {
+    console.error('Unexpected error in bundle step:', err);
+    log('Unexpected error during bundling. Check console for details.');
+    alert('Unexpected error during bundling — see console.');
+  }
+});
+
+
+btnWrap.addEventListener('click', async ()=>{
+  if (!aesKey || !encKeyPair) { alert('Need AES key & RSA-OAEP keypair. Run bundle step and generate keys.'); return; }
+  // export AES key raw bytes and wrap using RSA-OAEP public key
+  const rawAes = await crypto.subtle.exportKey("raw", aesKey);
+  wrappedAesKey = await crypto.subtle.encrypt({ name:"RSA-OAEP" }, encKeyPair.publicKey, rawAes);
+  exportedWrappedB64 = ab2b64(wrappedAesKey);
+  wrappedViewEl.textContent = 'Wrapped AES key (RSA-OAEP, Base64):\\n' + exportedWrappedB64;
+  log('AES key wrapped with RSA-OAEP (public key). Ready to send encrypted bundle + wrapped key to receiver.');
+});
+
+btnDecrypt.addEventListener('click', async ()=>{
+  if (!wrappedAesKey || !encryptedBundle || !signingKeyPair) { alert('Make sure you completed previous steps.'); return; }
+
+  log('Receiver: unwrapping AES key with RSA-OAEP private key...');
+  // unwrap / decrypt AES key with receiver's private key (encKeyPair.privateKey)
+  const rawAes = await crypto.subtle.decrypt({ name:"RSA-OAEP" }, encKeyPair.privateKey, wrappedAesKey);
+  const importedAes = await crypto.subtle.importKey("raw", rawAes, { name:"AES-GCM" }, true, ["decrypt"]);
+  log('AES key unwrapped.');
+
+  // separate nonce + ct
+  const all = new Uint8Array(encryptedBundle);
+  const nonce = all.slice(0,12);
+  const ct = all.slice(12);
+
+  log('Decrypting AES-GCM bundle...');
+  let decrypted;
+  try{
+    decrypted = await crypto.subtle.decrypt({ name:"AES-GCM", iv: nonce }, importedAes, ct);
+  } catch(e){
+    log('AES-GCM decryption failed:', e.message);
+    alert('Decryption failed — wrong key or tampered data.');
+    return;
+  }
+
+  const packJson = ab2str(new Uint8Array(decrypted));
+  log('Bundle decrypted. Parsed JSON package:');
+  log(packJson);
+
+  // parse and verify signature
+  const pkg = JSON.parse(packJson);
+  const msgBytes = await b64ToArrayBuffer(pkg.message_b64);
+  const sigBytes = await b64ToArrayBuffer(pkg.signature_b64);
+
+  // verify using signing public key (must match the algorithm used for signing)
+  const verifyAlgCandidates = [
+    { name: "RSASSA-PSS", saltLength: 32 },  // common
+    { name: "RSA-PSS",   saltLength: 32 }   // fallback name in some engines
+  ];
+
+  let verified = false;
+  for (const alg of verifyAlgCandidates) {
+    try {
+      verified = await crypto.subtle.verify(alg, signingKeyPair.publicKey, sigBytes, msgBytes);
+      if (verified) {
+        console.log('Verification succeeded using algorithm:', alg);
+        break;
+      }
+    } catch (err) {
+      console.warn('Verification failed for', alg, err);
+    }
+  }
+
+  // final attempt: use the key's algorithm name if available
+  if (!verified) {
+    try {
+      const algName = signingKeyPair.publicKey && signingKeyPair.publicKey.algorithm && signingKeyPair.publicKey.algorithm.name;
+      if (algName) {
+        verified = await crypto.subtle.verify({ name: algName, saltLength: 32 }, signingKeyPair.publicKey, sigBytes, msgBytes);
+        console.log('Verification succeeded using publicKey.algorithm.name:', algName);
+      }
+    } catch (err) {
+      console.error('Final verification attempt failed:', err);
+    }
+  }
+
+  // update outputs
+  msgBytesEl.textContent = 'Decrypted message bytes (hex):\\n' + ab2hex(msgBytes) + '\\n\\nMessage text:\\n' + ab2str(msgBytes);
+  sigViewEl.textContent = 'Signature (Base64):\\n' + pkg.signature_b64 + '\\n\\nHEX:\\n' + ab2hex(sigBytes);
+
+  if (verified){
+    log('Signature verification SUCCESS — authenticity & integrity OK.');
+    alert('Signature verified OK ✅');
+  } else {
+    log('Signature verification FAILED — data may be tampered or wrong key.');
+    alert('Signature verification FAILED ❌');
+  }
+});
+
+/* --- downloads --- */
+downloadPackageBtn.addEventListener('click', ()=>{
+  if (!encryptedBundle) { alert('No encrypted bundle yet.'); return; }
+  const blob = new Blob([encryptedBundle], { type:'application/octet-stream' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download='package.enc.bin'; document.body.appendChild(a); a.click(); a.remove();
+});
+
+downloadWrappedBtn.addEventListener('click', ()=>{
+  if (!wrappedAesKey) { alert('No wrapped AES key yet.'); return; }
+  const blob = new Blob([wrappedAesKey], { type:'application/octet-stream' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href = url; a.download='aes.key.wrapped.bin'; document.body.appendChild(a); a.click(); a.remove();
+});
+
+</script>
+</body>
+</html>
